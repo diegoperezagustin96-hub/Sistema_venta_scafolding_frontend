@@ -1,0 +1,44 @@
+<header class="page-heading">
+  <div><h1>{{ report()?.shift?.closedAt ? 'Cierre de caja' : 'Revisar caja' }}</h1>
+    @if (report(); as data) { <p class="muted">Caja #{{ data.shift.id }} · Abierta {{ dateTime(data.shift.openedAt) }} por {{ data.shift.openedBy }}</p> }
+  </div>
+  <a class="button secondary" routerLink="/">Volver a Inicio</a>
+</header>
+@if (loading()) { <p class="notice" role="status">Cargando caja…</p> }
+@if (loadError()) {
+  <div class="notice error row"><span role="alert">{{ loadError() }}</span><button class="button secondary" (click)="load()">Reintentar</button></div>
+}
+@if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+@if (report(); as data) {
+  <div class="metrics">
+    <div class="metric"><span>Efectivo inicial</span><strong>{{ money(data.shift.openingCash) }}</strong></div>
+    <div class="metric"><span>Ventas de la caja</span><strong>{{ money(data.shift.totals.total) }}</strong></div>
+    <div class="metric"><span>Efectivo esperado</span><strong>{{ money(data.shift.expectedCash) }}</strong></div>
+  </div>
+  <div class="report-layout">
+    <div class="report-details"><app-sales-details [details]="data.details" /></div>
+    <section class="panel checkout">
+      <h2>Arqueo de caja</h2>
+      <dl class="summary-list">
+        <div><dt>Ventas en efectivo</dt><dd>{{ money(data.shift.totals.cash) }}</dd></div>
+        <div><dt>Transferencias</dt><dd>{{ money(data.shift.totals.transfer) }}</dd></div>
+        <div><dt>Efectivo esperado</dt><dd>{{ money(data.shift.expectedCash) }}</dd></div>
+        @if (data.shift.countedCash !== null && data.shift.difference !== null) {
+          <div><dt>Efectivo contado</dt><dd>{{ money(data.shift.countedCash) }}</dd></div>
+          <div><dt>Diferencia</dt><dd [class.error-text]="data.shift.difference !== 0">{{ money(data.shift.difference) }}</dd></div>
+        }
+      </dl>
+      @if (data.shift.closedAt; as closedAt) {
+        <p class="notice success" role="status">Caja cerrada {{ dateTime(closedAt) }} por {{ data.shift.closedBy }}.</p>
+      } @else {
+        <form class="stack" (ngSubmit)="close()">
+          <label>Efectivo contado ($)<input name="countedCash" inputmode="decimal" [(ngModel)]="amount" required /></label>
+          @if (difference() !== null) { <p class="small muted">Diferencia prevista: {{ money(difference() ?? 0) }}</p> }
+          <button type="submit" class="button primary" [disabled]="busy() || loading() || !!loadError() || counted() === null">
+            {{ busy() ? 'Cerrando…' : 'Confirmar cierre' }}
+          </button>
+        </form>
+      }
+    </section>
+  </div>
+}

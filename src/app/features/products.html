@@ -1,0 +1,42 @@
+<header class="page-heading"><div><h1>Productos</h1><p class="muted">Administrá el catálogo y los precios de venta.</p></div></header>
+@if (loadError()) {
+  <div class="notice error row"><span role="alert">{{ loadError() }}</span><button class="button secondary" (click)="load()">Reintentar</button></div>
+}
+@if (success()) { <p class="notice success" role="status">{{ success() }}</p> }
+@if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+<div class="product-layout">
+  <section class="panel">
+    <h2>Catálogo</h2>
+    <label class="catalog-search">Buscar producto<input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Nombre del producto" /></label>
+    @if (loading()) { <p class="notice" role="status">Actualizando catálogo…</p> }
+    @if (matches().length) {
+      <div class="table-wrap"><table>
+        <thead><tr><th>Producto</th><th>Unidad</th><th>Kilo</th><th>Gramo</th><th>Acciones</th></tr></thead>
+        <tbody>@for (product of matches(); track product.id) {
+          <tr>
+            <td><strong>{{ product.name }}</strong>@if (!product.active) { <small class="muted table-caption">Inactivo</small> }</td>
+            <td>{{ rate(product.unitPrice) }}</td><td>{{ rate(product.kilogramPrice) }}</td><td>{{ rate(product.gramPrice) }}</td>
+            <td><div class="table-actions">
+              <button type="button" class="text-button" [attr.aria-label]="'Editar ' + product.name" [disabled]="busy()" (click)="edit(product)">Editar</button>
+              <button type="button" class="text-button" [attr.aria-label]="(product.active ? 'Dar de baja ' : 'Reactivar ') + product.name" [disabled]="busy()" (click)="toggle(product)">{{ product.active ? 'Dar de baja' : 'Reactivar' }}</button>
+            </div></td>
+          </tr>
+        }</tbody>
+      </table></div>
+    } @else if (!loading() && !loadError()) {
+      <p class="empty compact">{{ query() ? 'No encontramos productos con ese nombre.' : 'Cargá el primer producto para empezar a vender.' }}</p>
+    }
+  </section>
+  <section class="panel">
+    <h2>{{ editing() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="save()">
+      <label>Nombre<input id="product-name" formControlName="name" maxlength="100" required /></label>
+      <label>Precio por unidad ($)<input inputmode="decimal" formControlName="unit" /></label>
+      <label>Precio por kilo ($)<input inputmode="decimal" formControlName="kilo" /></label>
+      <label>Precio por gramo ($)<input inputmode="decimal" formControlName="gram" /></label>
+      <p class="muted small">Dejá vacío el precio de las medidas que no uses.</p>
+      <button type="submit" class="button primary" [disabled]="busy() || form.invalid">{{ busy() ? 'Guardando…' : 'Guardar producto' }}</button>
+      @if (editing()) { <button type="button" class="button ghost" [disabled]="busy()" (click)="edit(null)">Cancelar edición</button> }
+    </form>
+  </section>
+</div>

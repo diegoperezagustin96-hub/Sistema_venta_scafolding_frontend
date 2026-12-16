@@ -1,0 +1,75 @@
+<header class="page-heading">
+  <div><h1>Punto de venta</h1><p class="muted">Registrá las ventas de tu caja.</p></div>
+  @if (shift(); as active) {
+    <span class="badge open"><span class="status-dot"></span> Caja #{{ active.id }} abierta</span>
+  } @else if (!loading() && !loadError()) {
+    <span class="badge"><span class="status-dot"></span> Caja cerrada</span>
+  }
+</header>
+@if (loading()) { <p class="notice" role="status">Actualizando caja y catálogo…</p> }
+@if (loadError()) {
+  <div class="notice error row"><span role="alert">{{ loadError() }}</span><button class="button secondary" (click)="refresh()">Reintentar</button></div>
+}
+@if (success()) { <p class="notice success" role="status">{{ success() }}</p> }
+@if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+
+@if (shift(); as active) {
+  <div class="metrics">
+    <div class="metric"><span>Ventas de la caja</span><strong>{{ money(active.totals.total) }}</strong></div>
+    <div class="metric"><span>Efectivo esperado</span><strong>{{ money(active.expectedCash) }}</strong></div>
+    <div class="metric"><span>Transferencias</span><strong>{{ money(active.totals.transfer) }}</strong></div>
+  </div>
+  <div class="pos-layout">
+    <section class="panel sale-panel" aria-labelledby="sale-title">
+      <h2 id="sale-title">Nueva venta</h2>
+      <form class="entry-fields" (ngSubmit)="add()">
+        <app-product-picker [products]="products()" [disabled]="loading() || busy() || !!pending() || !!loadError()" (selected)="selectProduct($event)" />
+        <label>Medida
+          <select [ngModel]="unit()" (ngModelChange)="unit.set($event)" name="unit" [disabled]="!product() || !!pending()">
+            @if (!unitOptions().length) { <option value="">Elegir</option> }
+            @for (option of unitOptions(); track option) { <option [value]="option">{{ unitLabels[option] }}</option> }
+          </select>
+        </label>
+        <label>Cantidad
+          <input inputmode="decimal" name="quantity" [ngModel]="quantityInput()" (ngModelChange)="quantityInput.set($event)" [disabled]="!!pending()" />
+        </label>
+        <button class="button secondary" type="submit" [disabled]="!product() || busy() || !!pending() || !!loadError()">Agregar</button>
+      </form>
+      @if (selectedPrice(); as price) { <p class="small muted entry-price">{{ rate(price) }} / {{ selectedUnitLabel() }}</p> }
+      @if (cart().length) {
+        <div class="table-wrap"><table>
+          <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
+          <tbody>
+            @for (line of cart(); track line.key) {
+              <tr><td><strong>{{ line.name }}</strong>@if (!line.available) { <span class="error-text">Ya no disponible</span> }</td>
+                <td>{{ quantity(line.quantity) }} {{ unitShort[line.unit] }}</td><td>{{ rate(line.price) }}</td>
+                <td>{{ lineMoney(line.cents) }}</td>
+                <td><button type="button" class="text-button" [attr.aria-label]="'Quitar ' + line.name" [disabled]="busy() || !!pending()" (click)="remove(line.key)">Quitar</button></td></tr>
+            }
+          </tbody>
+        </table></div>
+      } @else {
+        <div class="empty compact"><strong>La venta está vacía</strong><p>Buscá un producto y agregalo a la venta.</p></div>
+      }
+    </section>
+    <section class="panel checkout">
+      <h2>Cobro</h2>
+      <fieldset class="payment" [disabled]="busy() || !!pending()"><legend>Medio de pago</legend>
+        <label><input type="radio" name="payment" value="Cash" [ngModel]="payment()" (ngModelChange)="payment.set($event)" /> Efectivo</label>
+        <label><input type="radio" name="payment" value="Transfer" [ngModel]="payment()" (ngModelChange)="payment.set($event)" /> Transferencia</label>
+      </fieldset>
+      <div class="checkout-total"><span>Total a cobrar</span><strong>{{ money(total()) }}</strong></div>
+      @if (pending() && !busy()) { <p class="small muted">Reintentá el mismo cobro para confirmar si quedó registrado.</p> }
+      <button type="button" class="button primary" [disabled]="busy() || (!pending() && (!cart().length || unavailable() || !!loadError()))" (click)="record()">
+        {{ busy() ? 'Registrando…' : pending() ? 'Reintentar cobro' : 'Registrar venta' }}
+      </button>
+    </section>
+  </div>
+  <div class="page-actions"><a class="button secondary" [routerLink]="['/caja', active.id]">Revisar y cerrar caja</a><a class="button ghost" routerLink="/ventas">Ver ventas del día</a></div>
+} @else if (!loading() && !loadError()) {
+  <section class="panel empty opening">
+    <h2>Abrí la caja para empezar a vender</h2>
+    <p>Ingresá el efectivo inicial para llevar el control del turno.</p>
+    <div class="page-actions"><a class="button primary" routerLink="/caja/abrir">Abrir caja</a><a class="button secondary" routerLink="/ventas">Ver ventas del día</a></div>
+  </section>
+}
